@@ -1,0 +1,12 @@
+# Flatpak build outputs
+.flatpak-builder/
+build-dir/
+build-flatpak-test/
+repo/
+*.flatpak
+
+# Build logs
+*.log
+
+# Local upstream source clone used for preparing PRs
+upstream-pr/cegui-cmake4/cegui/

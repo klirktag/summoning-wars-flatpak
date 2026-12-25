@@ -1,6 +1,6 @@
 app-id: org.sumwars.SummoningWars
 runtime: org.freedesktop.Platform
-runtime-version: '24.08'
+runtime-version: '26.08'
 sdk: org.freedesktop.Sdk
 command: sumwars
 finish-args:
@@ -8,7 +8,6 @@ finish-args:
 - --socket=x11
 - --socket=pulseaudio
 - --device=dri
-- --device=all
 - --share=network
 cleanup:
 - /include
@@ -46,52 +45,23 @@ modules:
   build-options:
     cflags: -include unistd.h -include wchar.h -Wno-implicit-function-declaration
 - name: pcre
-  buildsystem: cmake-ninja
-  builddir: true
-  config-opts:
-  - -DCMAKE_BUILD_TYPE=Release
-  - -DCMAKE_PREFIX_PATH=/app
-  - -DBUILD_SHARED_LIBS=ON
-  - -DPCRE_BUILD_TESTS=OFF
-  - -DPCRE_BUILD_PCREGREP=OFF
-  - -DPCRE_BUILD_PCRECPP=OFF
-  - -DPCRE_BUILD_PCRE16=OFF
-  - -DPCRE_BUILD_PCRE32=OFF
-  - -DPCRE_SUPPORT_LIBZ=OFF
-  - -DPCRE_SUPPORT_LIBBZ2=OFF
-  - -DPCRE_SUPPORT_UTF=ON
-  - -DPCRE_SUPPORT_UNICODE_PROPERTIES=ON
+  buildsystem: simple
+  build-commands:
+  - ./configure --prefix=/app --libdir=/app/lib --enable-shared --disable-static --disable-cpp --disable-pcregrep --disable-pcretest --disable-pcre16 --disable-pcre32 --enable-utf --enable-unicode-properties
+  - make -j $FLATPAK_BUILDER_N_JOBS
+  - make install
   sources:
   - type: archive
     url: https://sourceforge.net/projects/pcre/files/pcre/8.45/pcre-8.45.tar.gz/download
     archive-type: tar-gzip
     sha256: 4e6ce03e0336e8b4a3d6c2b70b1c5e18590a5673a98186da90d4f33c23defc09
-- name: lua
-  buildsystem: simple
-  build-commands:
-  - make -C src all MYCFLAGS="-DLUA_USE_LINUX -fPIC" MYLIBS="-Wl,-E -ldl -lreadline -lhistory -lncurses"
-  - install -Dm644 src/lua.h src/luaconf.h src/lualib.h src/lauxlib.h -t /app/include/
-  - install -Dm644 src/liblua.a /app/lib/liblua.a
-  sources:
-  - type: archive
-    url: https://www.lua.org/ftp/lua-5.1.5.tar.gz
-    sha256: 2640fc56a795f29d28ef15e13c34a47e223960b0240e8cb0a82d9b0738695333
-- name: physfs
-  buildsystem: cmake-ninja
-  builddir: true
-  config-opts:
-  - -DCMAKE_BUILD_TYPE=Release
-  - -DCMAKE_PREFIX_PATH=/app
-  - -DPHYSFS_BUILD_SHARED=ON
-  - -DPHYSFS_BUILD_TEST=OFF
-  sources:
-  - type: archive
-    url: https://github.com/icculus/physfs/archive/refs/tags/release-2.1.1.tar.gz
-    sha256: 998ad27a5f1c50974bafca893bbf1bad5260575e6c0403715b66ee5ac2c4c1cb
+- shared-modules/lua5.1/lua-5.1.5.json
+- shared-modules/physfs/physfs.json
 - name: freealut
   buildsystem: cmake-ninja
   builddir: true
   config-opts:
+  - -DCMAKE_POLICY_VERSION_MINIMUM=3.5
   - -DCMAKE_BUILD_TYPE=Release
   - -DCMAKE_PREFIX_PATH=/app
   - -DBUILD_TESTS=OFF
@@ -104,6 +74,7 @@ modules:
   buildsystem: cmake-ninja
   builddir: true
   config-opts:
+  - -DCMAKE_POLICY_VERSION_MINIMUM=3.5
   - -DCMAKE_BUILD_TYPE=Release
   - -DCMAKE_PREFIX_PATH=/app
   - -DOIS_BUILD_DEMOS=OFF
@@ -111,17 +82,7 @@ modules:
   - type: archive
     url: https://github.com/wgois/OIS/archive/refs/tags/v1.6.0.tar.gz
     sha256: e3f635286c0992258d5ad85d14b90c85915794b512265bd1d67455c386fc9e5a
-- name: glu
-  buildsystem: meson
-  config-opts:
-  - --buildtype=release
-  - --libdir=lib
-  - -Ddefault_library=shared
-  - -Dgl_provider=gl
-  sources:
-  - type: archive
-    url: https://archive.mesa3d.org/glu/glu-9.0.3.tar.xz
-    sha256: bd43fe12f374b1192eb15fe20e45ff456b9bc26ab57f0eee919f96ca0f8a330f
+- shared-modules/glu/glu-9.json
 - name: libxmu
   buildsystem: simple
   build-commands:
@@ -146,6 +107,7 @@ modules:
   buildsystem: cmake-ninja
   builddir: true
   config-opts:
+  - -DCMAKE_POLICY_VERSION_MINIMUM=3.5
   - -DCMAKE_BUILD_TYPE=Release
   - -DCMAKE_CXX_STANDARD=14
   - -DCMAKE_PREFIX_PATH=/app
@@ -183,6 +145,7 @@ modules:
   buildsystem: cmake-ninja
   builddir: true
   config-opts:
+  - -DCMAKE_POLICY_VERSION_MINIMUM=3.5
   - -DCMAKE_BUILD_TYPE=Release
   - -DCMAKE_CXX_STANDARD=14
   - -DCMAKE_PREFIX_PATH=/app
@@ -219,15 +182,15 @@ modules:
   - -DCEGUI_OPTION_DEFAULT_IMAGECODEC=FreeImageImageCodec
   sources:
   - type: archive
-    url: https://github.com/cegui/cegui/archive/refs/tags/v0-8-7.tar.gz
-    sha256: 7be289d2d8562e7d20bd155d087d6ccb0ba62f7e99cc25d20684b8edf2ba15cd
+    url: https://github.com/cegui/cegui/archive/6b4567ac05da42e193fa2f870a8f0861eefa467f.tar.gz
+    sha256: 818f048434af1433006124f9fe32d8d812fd27e9d91673c3045c0367484f2be2
 - name: sumwars
   buildsystem: simple
   build-commands:
   - ln -sf AUTHORS.md AUTHORS
   - ln -sf LICENSE COPYING
   - ln -sf README.md README
-  - cmake -S . -B _flatpak_build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_STANDARD=14 -DCMAKE_INSTALL_PREFIX=/app -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_PREFIX_PATH=/app -DOGRE_HOME=/app -DSUMWARS_STANDALONE_MODE=OFF -DSUMWARS_PORTABLE_MODE=OFF -DSUMWARS_POST_BUILD_COPY=OFF -DSUMWARS_BUILD_TOOLS=OFF -DSUMWARS_NO_TINYXML=OFF -DSUMWARS_NO_ENET=OFF -DSUMWARS_USE_BREAKPAD=OFF -DSUMWARS_DOC_DIR=share/doc/sumwars
+  - cmake -S . -B _flatpak_build -G Ninja -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_STANDARD=14 -DCMAKE_INSTALL_PREFIX=/app -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_PREFIX_PATH=/app -DOGRE_HOME=/app -DSUMWARS_STANDALONE_MODE=OFF -DSUMWARS_PORTABLE_MODE=OFF -DSUMWARS_POST_BUILD_COPY=OFF -DSUMWARS_BUILD_TOOLS=OFF -DSUMWARS_NO_TINYXML=OFF -DSUMWARS_NO_ENET=OFF -DSUMWARS_USE_BREAKPAD=OFF -DSUMWARS_DOC_DIR=share/doc/sumwars
   - ninja -C _flatpak_build -j $FLATPAK_BUILDER_N_JOBS
   - ninja -C _flatpak_build install
   post-install:
